@@ -1,0 +1,85 @@
+# glass-hud — .gitignore
+#
+# Ce fichier protège de l'INATTENTION (un artefact généré qui traîne et se
+# fait ajouter par erreur). Il ne protège PAS du geste délibéré : voir la
+# règle de frontière données personnelles dans CLAUDE.md, qui interdit
+# purement et simplement d'écrire une trace de journal, une capture ou un
+# vidage d'appareil n'importe où dans cette arborescence — ignoré ou pas.
+# Les deux fichiers se complètent, aucun ne remplace l'autre.
+
+# --- Artefacts de build Gradle/Android ---
+# Générés à chaque compilation, jamais à committer : volumineux, dérivables
+# du code source, spécifiques à la machine qui build.
+.gradle/
+build/
+*/build/
+.cxx/
+captures/
+*.apk
+*.aab
+*.ap_
+*.dex
+# Signalé au livrable 2, non corrigé ici (hors périmètre de ce point) :
+# `*/build/` semble redondant avec `build/`. Source lue, pas mémoire :
+# git-scm.com/docs/gitignore — un motif sans séparateur autre que final
+# (le cas de `build/`) « may also match at any level below the .gitignore
+# level », donc `build/` couvre déjà tout ce que `*/build/` (ancré à un
+# niveau précis) couvre. À trancher dans un livrable dédié au .gitignore.
+
+# --- État local de l'IDE / du SDK, propre à ce poste ---
+# local.properties contient au minimum le chemin local du SDK Android
+# (sdk.dir), qui n'a aucun sens sur un autre poste, et sert parfois aussi à
+# stocker des clés locales par convention Android — donc à exclure par
+# principe, pas seulement par confort.
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# --- Secrets locaux ---
+# La clé d'API météo (décision D004, voir docs/glass-hud-facts.md) et tout
+# autre secret ne doivent jamais être committés, y compris par accident dans
+# un fichier de config généré. Ces motifs couvrent les conventions Android
+# usuelles pour stocker des secrets hors du contrôle de version.
+secrets.properties
+key.properties
+*.keystore
+*.jks
+.env
+.env.*
+
+# --- Traces et captures d'appareil ---
+# Rappel : le fait qu'un motif soit listé ici NE SIGNIFIE PAS qu'il est
+# permis d'écrire un tel fichier dans le dépôt "parce qu'il est ignoré". Ces
+# sorties ne doivent exister nulle part dans cette arborescence, ignorées ou
+# non — voir CLAUDE.md, règle de frontière données personnelles. Ces lignes
+# sont un filet de sécurité pour l'inattention, pas une case autorisée.
+*.logcat
+logcat*.txt
+logcat*.log
+*.hprof
+*.trace
+screenshots/
+traces/
+device-dumps/
+
+# --- Configuration locale d'outil (Claude Code) ---
+# Tranché au livrable 2 (docs/glass-hud-evidence.md, livrable 2 §6) :
+# .claude/settings.local.json existe sur ce poste, ne contient aucune donnée
+# personnelle ou d'appareil (seulement des autorisations d'outil), et n'était
+# jusqu'ici invisible à `git status` que grâce à un ignore GLOBAL propre à ce
+# compte utilisateur (~/.config/git/ignore) — pas une garantie du dépôt. Exclu
+# ici explicitement pour que la protection ne dépende plus de la machine ou
+# du compte qui clone ce dépôt.
+#
+# Portée confirmée au livrable 2b par une source lue, pas par l'état observé
+# aujourd'hui : la documentation officielle Claude Code
+# (code.claude.com/docs/en/claude-directory, consultée le 2026-08-16) décrit
+# l'arborescence attendue de .claude/ au niveau d'un projet — settings.json,
+# rules/, skills/, commands/, agents/, agent-memory/ y sont tous marqués
+# « committed » (destinés à être partagés par l'équipe) ; SEUL
+# settings.local.json y est marqué « gitignored ». Ignorer tout le
+# répertoire masquerait donc, par construction de l'outil, du contenu que le
+# projet est censé committer. D'où le choix du fichier seul, pas du
+# répertoire entier.
+.claude/settings.local.json
