@@ -4,13 +4,15 @@ Projet personnel : une application Android affichant un HUD (heure,
 notifications, météo courante, cap/waypoint) sur des lunettes XREAL One Pro,
 branchées en USB-C à un téléphone Android.
 
-## État réel au 2026-08-15
+## État réel au 2026-08-18
 
-**Rien n'est encore construit.** Ce dépôt ne contient, à cette date, aucun
-code d'application — seulement de la documentation de cadrage
-(`CLAUDE.md`, `docs/glass-hud-facts.md`) et les fichiers de base d'un dépôt
-Git. Aucune chaîne d'outils Android n'a encore été installée sur le poste de
-développement ; aucun appareil n'a encore été connecté.
+**Squelette généré, premier APK construit sur le poste — rien d'implémenté.**
+Le projet Android vit dans `android/` (`./gradlew assembleDebug` y
+fonctionne, chaîne d'outils fournie par `workstation-config`). C'est le
+template par défaut (« Empty Activity » de `android create`), sans code
+métier : ni HUD, ni notifications, ni météo, ni cap. Identifiant
+d'application encore un placeholder (`com.example.glasshud`), non tranché.
+Aucun appareil n'a encore été connecté ; aucun `adb`.
 
 ## Ce que ce n'est pas
 
@@ -35,3 +37,5 @@ politique détaillée dans `CLAUDE.md`.
 - `CLAUDE.md` — règles de travail sur ce dépôt, avec leur motif.
 - `docs/glass-hud-facts.md` — faits sourcés, décisions datées et points
   ouverts du projet.
+- `docs/glass-hud-evidence.md` — preuves détaillées par livrable (sorties de
+  commandes, tableaux, historique complet).

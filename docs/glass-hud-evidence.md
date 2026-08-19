@@ -1363,3 +1363,707 @@ rapatriement du pilote aurait dû rester en synthèse pour une raison que je
 n'ai pas anticipée (les deux gardés le sont pour la raison écrite en §2,
 aucun désaccord avec la liste de candidats au-delà de ces deux) ; toute
 mesure sur le matériel réel (hors périmètre de ce livrable).
+## 0. État de départ, retour arrière établi avant écriture
+
+Mesuré avant toute écriture dans `glass-hud`, 2026-08-18.
+
+**Note de rédaction (ajoutée livrable 21)** : les sorties de cette
+section et de §3/§4/§5 ci-dessous contiennent des chemins absolus sous
+`/home/`, où le nom de compte local est remplacé par `<compte-local>`
+(convention du livrable 2b) — seul ce segment est substitué, le reste du
+chemin (`Android/Sdk`, `.local/bin`, etc.) est la sortie réelle inchangée.
+Aucune commande ci-dessous n'écrit le nom de compte en clair (`~`,
+`$HOME` uniquement) : la rédaction ne touche que les sorties, jamais une
+commande, donc aucune rejouabilité n'est cassée.
+
+```
+$ df -h ~
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p3  3.8T   26G  3.7T   1% /home
+
+$ ls -la ~/Android/Sdk
+total 0
+drwxr-xr-x. cmdline-tools
+drwxr-xr-x. licenses
+$ du -sh ~/Android/Sdk
+174M	/home/<compte-local>/Android/Sdk
+
+$ env -i HOME="$HOME" bash -ic 'echo "ANDROID_HOME=$ANDROID_HOME"; echo "PATH=$PATH"'
+ANDROID_HOME=/home/<compte-local>/Android/Sdk
+PATH=/home/<compte-local>/Android/Sdk/cmdline-tools/latest/bin:/home/<compte-local>/Android/Sdk/platform-tools:/home/<compte-local>/.local/bin:/home/<compte-local>/bin:/usr/local/bin:/usr/bin
+```
+Méthode : shell interactif non-login, environnement assaini (`env -i`),
+même commande représentative établie au livrable 11 de `workstation-config`
+— pas un `source` manuel de `~/.bashrc`. `platform-tools` figure déjà dans
+`PATH` (posé par `roles/android_env/`) bien que le répertoire n'existe pas
+encore à cet instant — confirmé inoffensif par mesure dans ce même
+livrable 11 (répertoire absent traversé silencieusement).
+
+```
+$ command -v android sdkmanager java javac
+/home/<compte-local>/Android/Sdk/cmdline-tools/latest/bin/android
+/home/<compte-local>/Android/Sdk/cmdline-tools/latest/bin/sdkmanager
+/usr/bin/java
+/usr/bin/javac
+$ java -version
+openjdk version "25.0.4" 2026-07-21 (Red_Hat-25.0.4.0.7-2)
+$ javac -version
+javac 25.0.4
+$ sdkmanager --version
+WARNING: [...] sdkmanager [...] deprecated. Use Android CLI instead.
+22.0
+$ android --version
+1.0.15985488
+```
+
+```
+$ git -C ~/dev/glass-hud log --oneline -1
+3d06731 Cadrage initial : règles de travail, faits sourcés, procédure de mesure
+$ git -C ~/dev/glass-hud status --porcelain -uall
+(vide)
+$ git -C ~/dev/workstation-config log --oneline -1
+d96725f docs(repositories): documente dl.google.com, ancrage le plus faible du dépôt
+$ git -C ~/dev/workstation-config status --porcelain -uall
+(vide)
+```
+
+**Retour arrière établi avant toute écriture** : `rm -rf ~/dev/glass-hud/android`
+— tout le contenu généré est non suivi par git, sa suppression restaure
+l'état exact d'avant ce livrable pour le dépôt. **Ne couvre pas**
+`~/Android/Sdk` (domaine `workstation-config`, D002) : les composants qui y
+arrivent pendant ce livrable (§6) ne sont pas « à annuler », ce sont des
+composants attendus et documentés, pas une erreur à corriger.
+
+**Recherche des renvois à D003, rejouée avant toute édition** (référence
+de départ, avant amendement — comparée après édition, fin de §1 ci-dessous) :
+```
+$ grep -rn "D003" . --include="*.md" | grep -v '^\./\.git/'
+docs/glass-hud-facts.md:64:- **D003** (2026-08-15) — Périmètre MVP...
+docs/glass-hud-facts.md:70:  recherche des renvois à D003 dans le dépôt...
+docs/glass-hud-facts.md:119:  (D003) prévoit un affichage des notifications...
+docs/glass-hud-facts.md:162:  fonctionnalité du périmètre MVP (D003) exigeant...
+docs/glass-hud-evidence.md: [six occurrences historiques, §1-§9 pré-existants]
+```
+Aucun document hors `docs/glass-hud-facts.md`/`docs/glass-hud-evidence.md`
+ne mentionne D003 — ni `README.md`, ni `CLAUDE.md`, ni
+`docs/procedures/`.
+
+## 1. D003 amendée — recherche de renvois rejouée après édition
+
+Après l'amendement de D003 (`docs/glass-hud-facts.md` §1) :
+```
+$ grep -rn "D003" . --include="*.md" | grep -v '^\./\.git/'
+docs/glass-hud-facts.md:59, 67, 133, 178, 200 (cinq occurrences, dont la
+  révision elle-même et le point ouvert §3 mis à jour en cohérence)
+docs/glass-hud-evidence.md: occurrences historiques inchangées (§1-§9,
+  1062, 1093, 1115, 1175, 1227-1249, 1277, 1297, 1303, 1306, 1356) plus
+  ce paragraphe.
+```
+Toutes les occurrences vivantes (facts.md) sont cohérentes avec la
+révision ; les occurrences d'evidence.md sont des citations historiques
+d'éditions passées, jamais réécrites (convention `ÉTAIT`/`[RÉVISÉE]`, pas
+d'effacement) — rien à corriger au-delà de ce qui vient d'être édité.
+
+## 2. Emplacement et nom — sonde avant décision, jamais dans le dépôt réel
+
+**Ce que le générateur produit, établi par lecture de `--help` puis par
+essai contrôlé, hors dépôt** :
+```
+$ env -i HOME="$HOME" bash -ic 'android create --help'
+Usage: android create [-h] [--verbose] [--list] [--minSdk=api]
+                      --name=applicationName [-o=dest-path] [template-name]
+  -o, --output=dest-path   [...] (default is '.')
+$ android create --list
+Template name        Template description   Tags
+empty-activity (default)  Empty Activity     compose,activity,agp-9
+```
+Une déclaration a été téléchargée à ce moment
+(`templates-sdk-package-15508551.zip`, `dl.google.com`) — jamais examiné
+avant (§6, même famille de constat).
+
+**Test de refus sur répertoire non vide — sur une copie hors dépôt qui
+imite la racine de `glass-hud` (`CLAUDE.md`, `.gitignore`, `docs/`
+factices), jamais sur le dépôt réel** :
+```
+$ mkdir probe-nonempty && echo dummy > probe-nonempty/CLAUDE.md \
+  && mkdir probe-nonempty/docs && echo dummy > probe-nonempty/.gitignore
+$ cd probe-nonempty && android create --name 'Probe2' -o .
+INFO: Processing template 'empty-activity'
+ERROR: Cannot create template: Directory '.' is not empty
+ERROR: Failed to create project 'Empty Activity' due to previous error(s)
+$ cat CLAUDE.md .gitignore
+dummy
+dummy
+```
+**Confirmé, par mesure, pas supposé** : le générateur refuse une
+destination non vide, sans y toucher (les deux fichiers factices restent
+inchangés). La racine réelle de `glass-hud` (`CLAUDE.md`, `README.md`,
+`.gitignore`, `docs/`, `.git/`) est non vide — même refus attendu. Motif
+qui rendrait ce refus dangereux à contourner : le générateur produit son
+propre `.gitignore` **racine** — un déplacement manuel des fichiers
+existants pour « faire de la place » risquerait un écrasement silencieux
+de ce fichier précis, exactement ce que l'interdit de ce livrable exclut.
+
+**Structure produite (sonde `probe1/`, générée avec `--name 'Probe App'`,
+détruite après lecture)** :
+```
+probe1/
+├── .gitignore, build.gradle.kts, settings.gradle.kts, gradle.properties
+├── gradlew, gradlew.bat, local.properties
+├── gradle/{libs.versions.toml, wrapper/}
+└── app/
+    ├── .gitignore, build.gradle.kts
+    └── src/{main,test,androidTest}/
+```
+Racine du projet porte son propre `.gitignore`/`build.gradle.kts`/
+`settings.gradle.kts` — confirme le risque de conflit nommé ci-dessus.
+
+**Décision (D007, `docs/glass-hud-facts.md`)** : `android/`. Argument
+complet : refus mesuré sur non-vide (ci-dessus) exclut la racine ;
+`android/` neutre par rapport à l'identité de l'app (pas encore choisie,
+§ candidate `applicationId`) — un nom calé sur l'app se rendrait
+regrettable si l'app est renommée, `android/` non ; évite `android/app/`
+de se lire comme redondant avec un hypothétique `android/android/` si le
+nom avait repris celui du dépôt.
+
+**Nom d'application, choisi pour la génération, conséquence assumée** :
+`--name 'Glass HUD'` — dérive automatiquement (aucune option `--package`
+dans `--help`, confirmé) `namespace`/`applicationId =
+com.example.glasshud`. **`com.example.*` est le domaine placeholder
+officiel d'Android, jamais destiné à une distribution réelle** — décision
+NON prise ici (`docs/glass-hud-facts.md` §2, candidate), le générateur ne
+propose aucun autre choix à la génération ; le changer après coup exige
+une édition manuelle du code généré, hors périmètre de ce livrable
+(§4, aucune modification hors échec de build).
+
+## 3. Génération réelle
+
+```
+$ cd ~/dev/glass-hud
+$ env -i HOME="$HOME" bash -ic "android create --name 'Glass HUD' -o android"
+INFO: Processing template 'empty-activity'
+INFO: Installing Android SDK package 'platforms/android-36' to '/home/<compte-local>/Android/Sdk'
+INFO: Successfully created project 'Empty Activity' at 'android'
+rc=0
+```
+
+**Versions déclarées par le template** (`android/gradle/libs.versions.toml`,
+`android/app/build.gradle.kts`) :
+
+| Élément | Valeur | Source dans le projet |
+|---|---|---|
+| Android Gradle Plugin | 9.0.1 | `libs.versions.toml` |
+| Gradle (wrapper) | 9.1.0 | `gradle/wrapper/gradle-wrapper.properties` |
+| Kotlin (compilation app) | 2.3.20 | `libs.versions.toml` |
+| compileSdk / targetSdk | 36 | `app/build.gradle.kts` |
+| minSdk | 24 | `app/build.gradle.kts` |
+| JVM toolchain | 17 | `app/build.gradle.kts` (`jvmToolchain(17)`) |
+| namespace / applicationId | `com.example.glasshud` | `app/build.gradle.kts` |
+| Compose BOM | 2026.03.01 | `libs.versions.toml` |
+
+**Ce qui mérite un arbitrage du pilote plutôt qu'une valeur subie** :
+`applicationId`/`namespace` (§2, placeholder) ; `minSdk` (24 — aucune
+source sur la version Android du téléphone cible, ni sur le minimum
+requis par DeX ; `docs/glass-hud-facts.md` §2) ; le JVM toolchain 17
+déclaré ici tourne en pratique sous un JDK 25 (§5) — écart assumé par le
+projet lui-même (`sourceCompatibility`/`targetCompatibility = VERSION_17`
+avec `jvmToolchain(17)`, mais aucun JDK 17 sur ce poste), à confirmer
+que ça n'est jamais un problème réel plutôt qu'une coïncidence de build
+unique.
+
+## 4. `local.properties` ignoré — par le mécanisme qui le nomme
+
+```
+$ cat android/local.properties
+sdk.dir=/home/<compte-local>/Android/Sdk
+[...]
+
+$ git check-ignore -v android/local.properties
+android/.gitignore:15:local.properties	android/local.properties
+rc=0
+```
+**Mécanisme identifié précisément** : la règle vient du `.gitignore`
+**généré par le template lui-même** dans `android/` (ligne 15,
+`local.properties`), pas seulement de la règle déjà présente à la racine
+du dépôt (`local.properties`, sans ancrage, motif déjà écrit dans ce
+`.gitignore` racine — livrable 1). Les deux règles se recouvrent, aucun
+conflit ; `git check-ignore -v` rapporte celle effectivement retenue.
+`sdk.dir` pointe correctement vers `ANDROID_HOME` (§0) — cohérent, aucune
+divergence à arbitrer entre les deux ici.
+
+## 5. Build — `./gradlew assembleDebug`
+
+```
+$ cd android && env -i HOME="$HOME" bash -ic './gradlew assembleDebug --no-daemon'
+Downloading https://services.gradle.org/distributions/gradle-9.1.0-bin.zip
+[...]
+Checking the license for package Android SDK Build-Tools 36 [...] accepted.
+Installing Android SDK Build-Tools 36 in /home/<compte-local>/Android/Sdk/build-tools/36.0.0
+Checking the license for package Android SDK Platform-Tools [...] accepted.
+Installing Android SDK Platform-Tools in /home/<compte-local>/Android/Sdk/platform-tools
+> Task :app:compileDebugKotlin
+[... 36 tâches ...]
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 1m 5s
+36 actionable tasks: 36 executed
+
+real	1m6.224s
+```
+**Licences déjà acceptées par `roles/android_sdk/` (workstation-config,
+D27)** — le fichier de porte suffisant, aucune ré-invite interactive.
+
+**Versions réellement en jeu, relevées par commande, pas par lecture de
+fichier** :
+```
+$ ./gradlew --version
+Gradle 9.1.0
+Kotlin:        2.2.0   ← Kotlin INTERNE de Gradle lui-même, pas celui du projet (2.3.20, §3)
+Launcher JVM:  25.0.4 (Red Hat, Inc. 25.0.4+7)
+Daemon JVM:    /usr/lib/jvm/java-25-openjdk
+```
+Confirme §3 : le build s'exécute réellement sous JDK 25.0.4, malgré un
+`jvmToolchain(17)` déclaré — Gradle résout le toolchain demandé (17) en
+utilisant le JDK 25 disponible en amont/aval de compatibilité de bytecode
+target, sans échec ; **ceci N'A PAS été creusé plus loin** (comment
+Gradle satisfait un toolchain 17 avec un seul JDK 25 sur le PATH,
+mécanisme précis non lu) — signalé, pas expliqué.
+
+**Marqueur AGP — confirmé, pas seulement répété.** Le marqueur vit dans
+`workstation-config` (`docs/machine-facts.md`, D26, hors périmètre
+d'édition de ce livrable) : « l'AGP courant (9.3.0) exige Gradle 9.5.0,
+strictement supérieur à 9.1.0 — l'AGP exercé au livrable 7 n'était donc
+PAS l'AGP courant. » Revérifié ici, sur le poste réel, pas en conteneur :
+```
+$ curl -sL "https://developer.android.com/build/releases/gradle-plugin"
+<!doctype html>[...]Redirecting to /build/releases/agp-9-3-0-release-notes
+$ curl -sL "https://developer.android.com/build/releases/agp-9-3-0-release-notes" | grep -A3 "Minimum version"
+Gradle | 9.5.0 | 9.5.0 | To learn more, see updating Gradle.
+```
+**AGP courant confirmé 9.3.0** (exigeant Gradle ≥ 9.5.0) ; le template a
+résolu AGP **9.0.1** avec Gradle **9.1.0** — un couple auto-cohérent,
+plus ancien, PAS le courant. Le marqueur de `workstation-config` D26 est
+donc **confirmé**, pas infirmé — reproduit aujourd'hui avec un projet
+réel sur le poste réel, pas seulement en conteneur jetable (livrable 7).
+**Non corrigé dans `workstation-config`** (hors périmètre de CE
+livrable, `glass-hud` seul) — cette confirmation est à reporter dans
+`docs/machine-facts.md` (D26) par un futur livrable `workstation-config`,
+pas ici.
+
+**Build réussie sous le couple plus ancien** : établit que le couple
+auto-cohérent que le template pin (AGP 9.0.1/Gradle 9.1.0) compile et
+empaquette réellement sur ce poste, cohérent avec le livrable 7
+(conteneur jetable) — pas juste répété, reproduit avec un vrai projet.
+
+**Si la build avait échoué** : n'a pas eu lieu — `BUILD SUCCESSFUL`
+au premier essai, aucune modification du code généré n'a été nécessaire
+ni faite.
+
+**APK produit** :
+```
+$ ls -la android/app/build/outputs/apk/debug/
+-rw-r--r-- 11905774 app-debug.apk   (11,4 Mio)
+```
+
+## 6. Composants SDK arrivés — ancrage examiné, pas supposé
+
+**Avant (§0)** : `~/Android/Sdk`, 174 Mio, `cmdline-tools/` + `licenses/`
+seulement. **Après** (génération §3 + build §5) :
+```
+$ du -sh ~/Android/Sdk
+477M
+$ find ~/Android/Sdk -maxdepth 1 -type d
+build  build-tools  cmdline-tools  licenses  platforms  platform-tools  .sdk  .temp
+$ du -sh ~/Android/Sdk/{platforms,build-tools,platform-tools}
+135M	platforms       (android-36, arrivé pendant la génération §3)
+147M	build-tools     (36.0.0, arrivé pendant le build §5)
+22M	platform-tools  (arrivé pendant le build §5)
+```
+Delta 303 Mio, cohérent avec 135+147+22=304 Mio (écart d'arrondi). Ces
+trois composants sont exactement ceux que `roles/android_sdk/`
+(`workstation-config`) avait délibérément écartés, en anticipant que la
+build les installerait — confirmé.
+
+**Ancrage de confiance — jamais examiné avant ce livrable, établi ici par
+lecture directe du manifeste, pas supposé** :
+```
+$ curl -s "https://dl.google.com/android/repository/repository2-3.xml" -o repo2-3.xml
+$ grep -A3 'path="platforms;android-36"' repo2-3.xml | grep checksum
+<checksum type="sha1">2c1a80dd4d9f7d0e6dd336ec603d9b5c55a6f576</checksum>
+$ grep -A10 'path="build-tools;36.0.0"' repo2-3.xml | grep checksum
+<checksum type="sha1">b0b6376977657e8ad9b969bacf4093601da2c6fb</checksum>   (linux)
+```
+**TLS vers `dl.google.com` + empreinte SHA-1** (pas SHA-256), publiée
+dans le même manifeste XML que l'URL du fichier qu'elle authentifie —
+**même famille d'ancrage, en plus faible**, que la surface
+`dl.google.com`/`cmdline-tools` déjà documentée dans
+`workstation-config` (`docs/repositories.md` § 12, livrable 17 de ce
+même dépôt) : empreinte publiée par la même partie que le fichier, pas
+de corroboration indépendante — protège d'une altération en transit, pas
+d'une compromission à la source. **SHA-1 en plus** ici : algorithme plus
+faible que le SHA-256 documenté pour `cmdline-tools`, un écart
+supplémentaire jamais nommé jusqu'à ce livrable. Vérifié : le mécanisme
+d'installation lui-même (`sdkmanager`/`android`, invoqué en interne par
+`gradlew`) valide ce checksum avant extraction (licence acceptée +
+« Installing [...] complete » dans la sortie §5 — aucun message
+d'échec d'intégrité, mais le mécanisme de vérification en tant que tel
+n'a pas été observé en train d'échouer, seulement en train de réussir :
+branche non exercée, §Branches ci-dessous).
+
+**Non documenté dans `workstation-config`** (hors périmètre de ce
+livrable) — consigné ici comme fait mesuré et point ouvert
+(`docs/glass-hud-facts.md` §3).
+
+## Journal complet — nouvelle entrée
+
+- 2026-08-18 — livrable 4 (squelette et première build sur le poste) :
+  projet généré dans `android/` (D007), `--name 'Glass HUD'` →
+  `com.example.glasshud` (placeholder, non tranché) ; `./gradlew
+  assembleDebug` réussi en 1m 5s sous AGP 9.0.1/Gradle 9.1.0/JDK 25 ;
+  marqueur AGP de `workstation-config` D26 confirmé (pas infirmé) sur le
+  poste réel ; 303 Mio de composants SDK arrivés (`platforms;android-36`,
+  `build-tools;36.0.0`, `platform-tools`), ancrage SHA-1/`dl.google.com`
+  examiné pour la première fois ; D003 révisée (coexistence notifications
+  natives/HUD, 1 sous-question sur 2 résolue) ; D008 ajoutée (Open-Meteo,
+  réserve `@VERIF` non levée) ; O11 consignée (voir ci-dessous).
+
+**O11** (rapportée par le pilote, 2026-08-18) : une application reste
+active en session DeX plusieurs heures après verrouillage de l'écran du
+téléphone. `[MESURÉ-PILOTE]`. **Réserve, distincte de la réserve de
+datation O1-O10** : établit le cas d'une application au **premier plan**
+dans DeX, pas celui d'un **service en arrière-plan** soumis aux
+restrictions de batterie/mise en veille du système — deux mécanismes
+Android distincts (`docs/glass-hud-facts.md` §3, point ouvert mis à
+jour).
+
+## Tableau des actions privilégiées
+
+| Commande | Tentative sans privilège : résultat |
+|---|---|
+| Non applicable | Aucune commande de ce livrable n'a requis `sudo` ni élévation — génération, build, téléchargements (`dl.google.com`, `services.gradle.org`) et écritures se font toutes dans le domaine utilisateur (`~/dev/glass-hud`, `~/Android/Sdk`, `~/.gradle`, `~/.android`). |
+
+## Branches exercées / non exercées
+
+**Exercées** : refus du générateur sur répertoire non vide (§2, sur une
+sonde hors dépôt) ; génération réelle réussie (§3) ; `local.properties`
+ignoré, mécanisme identifié (§4) ; build réussie du premier coup (§5) ;
+confirmation du marqueur AGP par mesure directe sur le poste réel (§5) ;
+installation réelle de composants SDK auparavant jamais arrivés sur ce
+poste, ancrage lu pour la première fois (§6) ; recherche des renvois à
+D003 rejouée avant/après édition (§0-§1).
+
+**Non exercées** : l'échec de build et la procédure de correction qui
+s'ensuivrait (§5, aucun échec rencontré — la procédure « ne pas
+contourner, établir la cause d'abord » reste écrite dans le contexte du
+livrable, jamais mise à l'épreuve) ; l'échec de la vérification
+d'empreinte SHA-1 par `sdkmanager`/`android` lors de l'installation des
+composants SDK (§6 — vu réussir, jamais vu échouer, contrairement à la
+garde équivalente déjà démontrée dans les deux sens pour l'archive
+`cmdline-tools`, `workstation-config`) ; tout usage de l'appareil réel ou
+des lunettes (`adb`, déploiement, rendu) — explicitement hors périmètre.
+## 0. État de départ
+
+```
+$ git -C ~/dev/glass-hud status --porcelain -uall
+ M README.md
+ M docs/glass-hud-evidence.md
+ M docs/glass-hud-facts.md
+?? android/... (44 entrées, projet généré, livrable 4)
+$ git -C ~/dev/workstation-config status --porcelain -uall
+(vide)
+
+$ ls -la android/app/build/outputs/apk/debug/app-debug.apk
+11905774 octets, 2026-08-18 11:55
+$ sha256sum app-debug.apk
+c92efd64debde31c51927a47baa9d906bd3e47b403a7c808f63d8ee5a28c9cb1
+```
+
+**Où vivent réellement `applicationId`/`namespace`/`minSdk` — établi par
+recherche, pas supposé** :
+```
+$ grep -rln "com\.example\.glasshud\|com/example/glasshud" android/ --exclude-dir=build
+android/app/build.gradle.kts
+android/app/src/main/java/com/example/glasshud/{Navigation,MainActivity,NavigationKeys}.kt
+android/app/src/main/java/com/example/glasshud/{data,theme,ui/main}/*.kt  (8 fichiers)
+android/app/src/{test,androidTest}/java/com/example/glasshud/ui/main/*.kt  (2 fichiers)
+
+$ grep -rn "applicationId\|namespace\|minSdk" android/ --include="*.kts" --include="*.xml" --exclude-dir=build
+android/app/build.gradle.kts:8:    namespace = "com.example.glasshud"
+android/app/build.gradle.kts:11:        applicationId = "com.example.glasshud"
+android/app/build.gradle.kts:12:        minSdk = 24
+```
+
+**`namespace` et `applicationId` ne gouvernent pas la même chose — établi,
+pas supposé.** `namespace` (déclaré une seule fois, `app/build.gradle.kts:8`)
+fixe le package de la classe `R` générée et la résolution des références
+relatives du manifeste (`.MainActivity`) ; `applicationId`
+(`app/build.gradle.kts:11`) est l'identifiant unique de distribution
+(Play Store, `adb`, gestionnaire de paquets du téléphone) — les deux
+peuvent diverger sans conséquence sur la compilation. Le template les avait
+posés identiques ; rien n'impose de les changer ensemble, mais le pilote a
+tranché la même valeur pour les deux.
+
+**Le chemin du paquet Kotlin (`com/example/glasshud/`) reflète l'ancien
+identifiant, confirmé par les 11 fichiers listés ci-dessus** — chacun
+déclare `package com.example.glasshud[...]`, cohérent avec son répertoire
+(convention Kotlin/Java : le `package` doit correspondre à l'arborescence).
+**Renommer est établi comme NON NÉCESSAIRE** (§4 ci-dessous : la build
+réussit avec `namespace`/`applicationId` différents du `package` réel des
+sources — AGP ne les compare jamais) — seulement « souhaitable » pour la
+cohérence à long terme. Décision : ne pas renommer ici, l'interdit de ce
+livrable (« aucune modification de fichier source Kotlin au-delà de ce que
+les deux valeurs exigent ») exclut cette implémentation. Consigné comme
+dette, `docs/glass-hud-facts.md` §3.
+
+## 1. Sourçage `minSdk = 34` — tenté, marqueur posé
+
+**Version Android minimale pour DeX en mode écran externe / DisplayPort
+alt-mode.** Cherché en HTML brut, jamais via un résumé :
+```
+$ curl -s developer.samsung.com/samsung-dex/how-it-works.html -o dex2.html
+$ grep -io "API [0-9]\+\|android [0-9]\+\|minSdkVersion[^<]*" dex2.html
+(vide)
+$ curl -s developer.samsung.com/samsung-dex/modify-optimizing.html -o dex3.html
+$ grep -io "API [0-9]\+\|android [0-9]\+\|minSdkVersion[^<]*" dex3.html
+(vide)
+$ curl -s developer.samsung.com/samsung-dex/overview.html -o dex4.html
+$ grep -io "API [0-9]\+\|android [0-9]\+\.[0-9]\+\|minSdkVersion[^<]*" dex4.html
+(vide)
+$ curl -s docs.samsungknox.com/dev/knox-sdk/faq/samsung-dex/ -o dex5.html
+$ grep -io "API [0-9]\+\|android [0-9]\+" dex5.html
+Android 11  (×2 — titres de liens connexes « Prepare Knox for Android 11 »,
+             pas une exigence de version pour DeX)
+```
+**Aucun chiffre trouvé sur les quatre pages officielles Samsung/Knox
+consultées.** Écart notable, signalé : un outil de recherche web a d'abord
+répondu « API level 24 » pour cette question — **non vérifiable dans les
+pages sources lues directement**, aucune des quatre ne contient ce chiffre
+(commande substituée par un résumé, `CLAUDE.md` `workstation-config` § même
+défaut déjà catalogué là-bas — ce dépôt-ci n'a pas encore ce chapitre, le
+même principe s'applique). **Marqueur posé** :
+`docs/glass-hud-facts.md`, D010.
+
+## 2. Ce que `minSdk 34` change par rapport à `24` — partiellement établi
+
+**Trop large pour une revue exhaustive dans ce livrable** — marqué comme
+tel plutôt que traité en surface. **Un point concret trouvé, directement
+sourcé, pertinent pour le périmètre MVP (notifications)** :
+```
+$ curl -sL developer.android.com/about/versions/14/behavior-changes-14 -o api34.html
+$ grep -n -B2 -A6 "must specify at least one foreground service type" api34.html
+```
+Citation exacte : « If your app targets Android 14 (API level 34) or
+higher, it must specify at least one foreground service type for each
+foreground service within your app. »
+
+**Nuance importante, à ne pas mélanger** : cette exigence est déclenchée
+par le **`targetSdk`** (déjà 36 sur ce projet, depuis le livrable 4),
+**pas par `minSdk`** — la relever ici parce qu'elle concerne un service en
+arrière-plan (pertinent pour le périmètre MVP, point ouvert déjà consigné
+sur les services en arrière-plan), mais **elle n'est pas une conséquence du
+changement `minSdk 24→34` de ce livrable**. Ne pas confondre les deux
+leviers dans une future implémentation.
+
+**Non recherché, marqué pour un livrable futur (localisation, notifications
+au-delà de ce point)** : `@VERIF : différences d'API 24→34 pertinentes
+pour ACCESS_BACKGROUND_LOCATION (introduit API 29), notification runtime
+permission POST_NOTIFICATIONS (API 33, ne concerne que les notifications
+que l'app émettrait elle-même, pas l'écoute des notifications système),
+canaux de notification (API 26) — non creusé ici, périmètre trop large
+pour ce livrable.`
+
+## 3. Application des deux valeurs
+
+```diff
+-    namespace = "com.example.glasshud"
++    namespace = "io.github.charmlessman80.glasshud"
+     compileSdk = 36
+     defaultConfig {
+-        applicationId = "com.example.glasshud"
+-        minSdk = 24
++        applicationId = "io.github.charmlessman80.glasshud"
++        minSdk = 34
+```
+Seul fichier modifié dans `android/` : `app/build.gradle.kts` (les trois
+lignes trouvées au §0, rien ailleurs — confirmé par la recherche
+exhaustive, aucun autre fichier ne déclarait ces valeurs).
+
+## 4. Reconstruction — preuve que les nouvelles valeurs ont réellement pris effet
+
+```
+$ ./gradlew assembleDebug --no-daemon
+Calculating task graph as configuration cache cannot be reused because
+file 'app/build.gradle.kts' has changed.
+[...]
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:compileDebugKotlin
+> Task :app:dexBuilderDebug
+> Task :app:packageDebug
+> Task :app:assembleDebug
+BUILD SUCCESSFUL in 19s
+36 actionable tasks: 20 executed, 16 up-to-date
+```
+**Preuve retenue, au-delà de « BUILD SUCCESSFUL »** : Gradle annonce
+explicitement que le cache de configuration ne peut pas être réutilisé
+« because file 'app/build.gradle.kts' has changed », et les tâches qui
+embarquent précisément `applicationId`/`namespace`/`minSdk`
+(`processDebugManifest*`, `compileDebugKotlin`, `dexBuilderDebug`,
+`packageDebug`) apparaissent **exécutées**, pas `UP-TO-DATE` — les 16
+tâches `UP-TO-DATE` sont sans rapport avec ces trois valeurs (fusion de
+ressources, assets). Concluant : ces tâches précises ne peuvent être
+`UP-TO-DATE` que si leurs entrées (dont ces trois valeurs) sont
+inchangées ; ici elles ne le sont pas.
+
+**Rejoué en reconstruction complète (`clean`), pour écarter tout doute
+d'état incrémental** :
+```
+$ ./gradlew clean assembleDebug --no-daemon
+BUILD SUCCESSFUL in 5s
+37 actionable tasks: 16 executed, 21 from cache
+```
+Résultat identique (§5) — le cache de build Gradle (`from cache`, légitime,
+distinct d'un état incrémental suspect) reproduit un APK strictement
+identique, empreinte incluse.
+
+**Observation annexe, signalée, pas expliquée** : l'APK passe de
+11,9 Mio à 30,0 Mio (`unzip -l`, dominé par `classes.dex` 19,4 Mio et
+`classes7.dex` 9,9 Mio, contre une répartition plus étalée avant).
+Reproduit à l'identique après `clean` (même taille, même empreinte) —
+donc pas un artefact d'état incrémental corrompu, un effet réel du
+changement `minSdk`/`namespace`/`applicationId` sur le dexing. Mécanisme
+exact non creusé — hors objet de ce livrable, qui devait vérifier que
+les valeurs sont prises en compte, pas expliquer le detail du dexing.
+
+## 5. Vérification que l'APK porte le nouvel identifiant
+
+```
+$ AAPT=$(find ~/Android/Sdk/build-tools -name aapt | head -1)
+$ "$AAPT" dump badging android/app/build/outputs/apk/debug/app-debug.apk | head -3
+package: name='io.github.charmlessman80.glasshud' versionCode='1' versionName='1.0' [...]
+sdkVersion:'34'
+targetSdkVersion:'36'
+```
+**Établi directement dans l'APK produit**, pas seulement dans le fichier
+source déclaratif : `aapt dump badging` (outil du SDK, `build-tools/36.0.0`,
+déjà présent) lit le manifeste **compilé et empaqueté** — `name=` est le
+nouvel `applicationId`, `sdkVersion:'34'` est le nouveau `minSdk`. Outil
+disponible et utilisé, pas supposé faute d'outillage.
+
+```
+$ ls -la android/app/build/outputs/apk/debug/app-debug.apk
+30026130 octets, 2026-08-19 09:00
+$ sha256sum app-debug.apk
+ffb953ba231a85b6e74b38556cba25923172775089ae4ded19518cf2c81dd9a1
+```
+
+## 6. Incident de méthode — le rapport du livrable 4 original a été écrasé
+
+**Fait établi, pas reconstitué.** Le rapport `04-rapport.md` produit à la
+clôture du livrable qui a généré le squelette Android (16 août) a été
+**écrasé** par un livrable suivant qui a réutilisé le même numéro sans
+vérifier au préalable que le chemin était libre. Vérifié dans le tour de
+conversation précédant ce livrable, en lecture seule (commandes fournies
+par le pilote, exécutées telles quelles, pas rejouées ici) — **note de
+rédaction (livrable 21)** : le chemin ci-dessous porte le nom de compte
+local, remplacé par `<compte-local>`, même convention et même argument
+qu'en §0 :
+```
+$ ls -la ~/dev/glass-hud-reports/
+03-rapport.md   Aug 16 01:33
+03b-rapport.md  Aug 16 02:53
+03c-rapport.md  Aug 16 03:23
+04-rapport.md   Aug 18 12:06   ← contenu du livrable SUIVANT, pas de l'original
+05-rapport.md   Aug 16 04:19   ← antérieur à 04, numérotation incohérente
+
+$ findmnt -no FSTYPE /home
+btrfs
+$ sudo btrfs subvolume list /
+ID 256 [...] path root
+ID 257 [...] path home
+(aucun sous-volume d'instantané — seulement les deux volumes actifs)
+$ ls -la /.snapshots
+No such file or directory
+
+$ find ~ -name "04-rapport*" -not -path "*/.git/*"
+/home/<compte-local>/dev/glass-hud-reports/04-rapport.md   (une seule occurrence,
+                                                        le fichier écrasé)
+```
+**Aucun instantané Btrfs disponible, aucune copie ailleurs sur le
+poste — le contenu original du rapport du livrable 4 est perdu.** Son
+essentiel avait été recollé dans la conversation du 16 août et vit déjà
+dans `docs/glass-hud-evidence.md` (livrable 3c et antérieurs) — **perte
+acceptée**, aucune tentative de reconstitution à partir de mémoire ou
+d'inférence (ça produirait un contenu fabriqué, indiscernable d'un fait
+réel, exactement ce que ce dépôt existe pour éviter).
+
+**Ce qui n'avait jamais été énoncé avant cet incident** : la règle
+« CLAUDE.md, écriture hors dépôt » protège des sorties brutes non
+rédigées et de la publicité d'un dépôt public — un motif réel, correct,
+jamais remis en cause. Mais son corollaire n'avait jamais été formulé :
+**hors dépôt signifie aussi hors contrôle de version** — aucun
+avertissement à l'écrasement, aucune sauvegarde automatique, aucun
+historique. Un chemin de rapport n'est protégé par rien de ce que ce dépôt
+construit soigneusement pour son propre contenu (git, `.gitignore`,
+revues).
+
+**Correctif de ce livrable, appliqué au point « Écriture hors dépôt »
+lui-même** : le prompt de ce livrable exige explicitement que
+`19-rapport.md` n'existe pas avant écriture, et demande l'arrêt sinon —
+vérifié en tout premier, avant toute autre action :
+```
+$ ls -la ~/dev/glass-hud-reports/19-rapport.md
+ls: cannot access '.../19-rapport.md': No such file or directory
+rc=2
+```
+Chemin libre, confirmé avant d'écrire quoi que ce soit d'autre.
+**Ce que ce correctif garantit, et ce qu'il ne garantit pas** : il rend
+visible, dans CE prompt-ci, l'exigence que le chemin soit libre — mais
+c'est une garde portée par qui rédige le prompt à chaque fois, pas un
+mécanisme qui empêcherait structurellement la même erreur si un futur
+prompt omettait cette clause. **Ce qui le lèverait réellement** — non
+tranché, consigné pour décision du pilote : verser les rapports dans un
+dépôt privé séparé et versionné (gagne l'historique, perd le motif
+« hors du dépôt public » si mal configuré) ; ou un mécanisme qui refuse
+par construction d'écrire sur un chemin déjà occupé, indépendamment de ce
+qu'un prompt donné demande ou omet de demander.
+
+## Journal complet — nouvelle entrée
+
+- 2026-08-19 — livrable 19 (identifiant d'application, `minSdk`, incident
+  de méthode) : `applicationId`/`namespace` → `io.github.charmlessman80.
+  glasshud` (D009), `minSdk` 24→34 (D010, réserve `@VERIF` sur l'exigence
+  DeX/DisplayPort alt-mode non trouvée) ; `package` Kotlin volontairement
+  non renommé (pas requis par la build, dette consignée) ; reconstruction
+  réussie, prise en compte réelle prouvée (tâches réexécutées, `aapt dump
+  badging` sur l'APK produit) ; incident du rapport du livrable 4 écrasé
+  consigné comme point ouvert, avec son corollaire méthodologique et un
+  premier correctif appliqué au prompt de ce livrable lui-même.
+
+## Tableau des actions privilégiées
+
+| Commande | Tentative sans privilège : résultat |
+|---|---|
+| Non applicable | Aucune commande de CE livrable n'a requis `sudo` — génération, build, téléchargements et écritures sont dans le domaine utilisateur. `sudo btrfs subvolume list /` cité en §6 a été exécuté dans le tour de conversation précédent (diagnostic demandé par le pilote), pas rejoué ici — pour mémoire à cette occasion : commande fournie telle quelle, aucune tentative sans privilège n'avait été faite avant de l'exécuter (`btrfs subvolume list` sur le chemin racine exige typiquement le privilège). |
+
+## Branches exercées / non exercées
+
+**Exercées** : distinction `namespace`/`applicationId` établie par lecture
+avant modification ; recherche exhaustive des occurrences des trois
+valeurs (pas supposées) ; sourçage tenté et marqueur posé plutôt que
+validé par plausibilité (§1) ; reconstruction avec preuve de prise en
+compte réelle au-delà de « BUILD SUCCESSFUL » (tâches réexécutées, pas
+seulement le code de retour) ; reconstruction `clean` pour écarter un
+doute d'état incrémental ; vérification de l'APK produit par un outil
+dédié (`aapt`), pas supposée ; recherche de copies/instantanés avant de
+déclarer une perte, pas affirmée sans vérification.
+
+**Non exercées** : l'échec de build avec les nouvelles valeurs (aucun
+échec rencontré, la procédure « établir la cause avant de revenir en
+arrière » reste non mise à l'épreuve) ; le renommage du `package` Kotlin
+(délibérément pas fait, §0) ; toute mesure sur l'appareil réel (minSdk 34
+effectivement compatible avec le téléphone du pilote — non vérifiable
+sans connaître sa version Android, `@VERIF` déjà posé, D010) ; la
+récupération du rapport perdu par un autre moyen que Btrfs/recherche de
+copies (aucun autre moyen identifié à tenter).

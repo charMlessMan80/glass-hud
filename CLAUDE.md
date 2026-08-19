@@ -122,14 +122,14 @@ fidèle, sort silencieusement de la recherche, sans jamais échouer.
 
 ## 13. Sortie brute rédigée = rédaction rejouable
 
-Une sortie recopiée dans un fichier suivi et contenant une donnée
-identifiante est rédigée avant écriture, en dérivant le remplaçant de
-l'environnement plutôt qu'en l'écrivant en clair (détail :
-`docs/glass-hud-evidence.md`).
+Une sortie recopiée dans un fichier suivi et identifiante est rédigée
+avant écriture, remplaçant dérivé de l'environnement, jamais en clair.
+**Outillée (livrable 21)** : le grep de contrôle se rejoue en fin de tout
+livrable écrivant une sortie brute, pas seulement avant un commit.
 
-**Motif** : un remplaçant écrit en clair casse la commande pour tout usage
-futur — rejouée, elle cherche son propre texte de substitution, pas la
-donnée réelle.
+**Motif** : un remplaçant en clair casse la commande rejouée — sans
+outillage, cette règle a laissé passer dix occurrences (livrables 4, 19)
+jusqu'au pré-commit suivant.
 
 ## 14. Parler de l'étiquette n'est pas la marquer
 
@@ -141,10 +141,10 @@ comptage, et ce comptage cesse de mesurer ce qu'il prétend mesurer.
 
 ## 15. Plafond de lignes sur les documents relus à chaque tour
 
-`CLAUDE.md` ≤ 150 lignes, `docs/glass-hud-facts.md` ≤ 200 : au-delà,
-rapatrier vers le fichier de preuves AVANT d'ajouter. Chaque livrable
-rapporte le total des deux fichiers dans ses validations.
+`CLAUDE.md` ≤ 150, `docs/glass-hud-facts.md` ≤ 250 (**ÉTAIT** 200,
+**[RÉVISÉE le 2026-08-19]**) : au-delà, rapatrier vers le fichier de
+preuves AVANT d'ajouter. Chaque livrable rapporte le total des deux.
 
-**Motif** : relus à chaque tour, leur coût cumule sans que personne ne le
-voie ajout par ajout — trois dérives en quatre livrables, chacune rattrapée
-après coup seulement.
+**Motif** : coût invisible ajout par ajout (trois dérives rattrapées après
+coup). **Révision** : 200 datait de trois décisions, dix aujourd'hui —
+relever encore exige des faits nouveaux, pas une compression à l'os.
