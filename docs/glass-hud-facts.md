@@ -1,10 +1,12 @@
 # glass-hud — journal de faits
 
-Synthèse relue à chaque session : définitions, décisions, points ouverts,
-frontière de validation, statut des prémisses. Le détail des preuves (sorties
-de commandes, citations, tableaux datés par livrable) vit dans
-`docs/glass-hud-evidence.md`, consulté au besoin, pas relu systématiquement —
-une information vit à un seul endroit, l'autre document y renvoie.
+Synthèse relue à chaque session : définitions, table de renvoi des décisions,
+points ouverts, frontière de validation, statut des prémisses. Deux documents
+consultés au besoin, pas relus systématiquement — une information vit à un
+seul endroit, celui-ci y renvoie : `docs/glass-hud-evidence.md` (preuves,
+sorties de commandes, citations, tableaux datés par livrable) et `docs/
+glass-hud-decisions.md` (texte complet des décisions, motif, historique de
+révision — scindé au livrable 24).
 
 L'historique se marque (`ÉTAIT : …` puis `[RÉVISÉE le AAAA-MM-JJ]`), il ne
 s'efface pas.
@@ -19,8 +21,8 @@ volontairement aucune occurrence, pour qu'un `grep` de ce marqueur sur
 Décision (livrable 2c, motif : `docs/glass-hud-evidence.md`) : seule
 occurrence littérale délibérée hors des points réellement en attente
 (règle 14 de `CLAUDE.md`) — sinon l'auto-documentation d'un comptage se
-compte elle-même. Le compte ici vaut donc toujours (points en attente) + 1,
-voir « 0b ».
+compte elle-même. Ce que le comptage garantit réellement : voir « 0b »
+(invariant numérique retiré au livrable 24, il ne tenait pas).
 
 - `[MESURÉ-AGENT]` — mesuré par l'agent sur ce poste (ou via un outil réseau
   qu'il pilote directement), rejouable.
@@ -36,69 +38,58 @@ acte + contenu) : détail, `docs/glass-hud-evidence.md`, livrable 4 §0.
 
 ## 0b. Ce que garantit le comptage de l'étiquette d'attente — et ce qu'il ne garantit pas
 
-Invariant (livrable 2c), à relire avant tout comptage cité dans un rapport :
-`CLAUDE.md` = **0** toujours ; `docs/glass-hud-facts.md` = (points
-réellement en attente) **+ 1** (la définition, §0) ; `docs/glass-hud-
-evidence.md` = exactement (points réellement en attente), sans décalage.
+**[RÉVISÉE le 2026-08-20, livrable 24]** — **ÉTAIT** un invariant
+numérique (`facts.md` = points+1, `evidence.md` = points, posé livrable
+2c) : signalé comme non vérifié depuis le livrable 4, jamais audité,
+retiré ici après vérification qu'il ne tenait pas — un invariant faux
+donne l'illusion d'un contrôle. Cause établie (`docs/glass-hud-
+evidence.md`, livrable 24) : `facts.md` compte des CITATIONS littérales,
+pas des points distincts — un même point cité plusieurs fois (P2, P6)
+gonfle le total au-delà de « points + 1 ». `evidence.md` est un journal
+jamais réédité rétroactivement (l'historique se marque, il ne s'efface
+pas) : la citation d'un point depuis résolu ailleurs y reste, étiquette
+d'attente comprise (vérifié : P1/sous-point bouton, clos dans ce fichier,
+encore marqué en attente dans evidence.md, livrable 1) — son compte ne
+peut structurellement pas égaler les points actuellement ouverts.
+
+Ce qui tient réellement, sur les quatre documents (`docs/glass-hud-
+decisions.md` inclus depuis la scission) : `CLAUDE.md` = **0** toujours
+(construction, règle 14) — seule égalité vérifiable. Ailleurs, le compte
+est un plancher bruyant, pas une mesure exacte des points ouverts.
 
 **Ce que ce comptage ne peut PAS détecter** : une affirmation non sourcée
 JAMAIS marquée — il voit le bruit, pas l'absence. Un compte juste prouve
 seulement qu'aucun point identifié n'a perdu son marqueur, jamais que tout
 est sourcé.
 
-## 1. Décisions initiales (datées, numérotées, avec motif)
+## 1. Décisions — table de renvoi
 
-- **D001** (2026-08-15) — Le dépôt est public dès le premier commit. Motif :
-  état déjà constaté (`docs/glass-hud-evidence.md`, livrable 1 §1), à
-  intégrer dans toute règle de confidentialité.
-- **D002** (2026-08-15) — Chaîne d'outils Android spécifiée/installée dans
-  `workstation-config`, jamais dans `glass-hud`. Motif : redéployabilité du
-  poste ; `glass-hud` reste un dépôt applicatif pur.
-- **D003** (2026-08-15) — Périmètre MVP : heure, notifications, météo
-  courante, cap/waypoint, plus un menu d'activation/désactivation de chacun.
-  **ÉTAIT** « à réexaminer » (livrable 3b, O7 : DeX affiche déjà les
-  notifications, en bulle). **[RÉVISÉE le 2026-08-18, livrable 4]**
-  `[PILOTE-DÉCLARÉ]` : le HUD construit son propre panneau, persistant/
-  filtrable/positionné, distinct de la bulle native (sous-question restante,
-  §3). Renvois à D003 rejoués : `docs/glass-hud-evidence.md`, livrable 4 §1.
-- **D004** (2026-08-15) — La clé d'API météo reste hors du dépôt. Motif :
-  conséquence de D001 — une clé committée reste exposée même après
-  suppression ultérieure du fichier.
-- **D005** (2026-08-16) — Cible d'affichage : 1920×1080, ratio 16:9. Motif :
-  DeX expose cette résolution (O8 `[MESURÉ-PILOTE]`) ; les modes 21:9/32:9
-  des lunettes ne sont pas exploitables en DeX. Réserve de datation :
-  `docs/glass-hud-evidence.md`, livrable 3b.
-- **D006** (2026-08-16) — Aucun SDK XREAL n'est utilisé.
-  Motif : conséquence de P3 (§5 ci-dessous), établie par O2 + la lecture
-  NRSDK/XREAL SDK du livrable 1 (voir P3 pour le détail de ce qui l'établit
-  et de ce qui la rendrait fausse).
-- **D007** (2026-08-18, livrable 4) — Projet généré dans `android/`, jamais
-  à la racine. Motif mesuré : `android create -o .` refuse d'écrire dans un
-  répertoire non vide (le générateur produit son propre `.gitignore`
-  racine, en conflit avec celui du dépôt) ; `android/` évite aussi la
-  confusion `app/app/` avec le module Gradle `app` que le template crée
-  lui-même. Détail : `docs/glass-hud-evidence.md`, livrable 4 §2.
-- **D008** (2026-08-18, livrable 4) — Fournisseur météo : Open-Meteo.
-  `[PILOTE-DÉCLARÉ]`. **Réserve non levée** : « sans clé, gratuit pour usage
-  non commercial » vient du pilote via l'agent, jamais lu sur une source
-  officielle — `@VERIF : conditions d'usage Open-Meteo (clé, gratuité,
-  limites), à vérifier sur la doc officielle avant toute implémentation ;
-  si une clé s'avère nécessaire, la question de son stockage (D004) se
-  rouvre.`
-- **D009** (2026-08-19, livrable 19) — `applicationId`/`namespace` :
-  `io.github.charmlessman80.glasshud`. **ÉTAIT** `com.example.glasshud`
-  (placeholder). Motif (pilote) : domaine inversé sur le compte GitHub,
-  identifiant durable. `package`/arborescence Kotlin NON renommés
-  (`com/example/glasshud/`) — pas requis par la build (vérifié), dette
-  assumée, §3.
-- **D010** (2026-08-19, livrable 19) — `minSdk` : `34`. **ÉTAIT** `24`.
-  Motif de principe (pilote) : l'app n'a de sens qu'avec DisplayPort
-  alt-mode + DeX ; `34` garde deux versions de marge sous `compileSdk 36`.
-  `@VERIF : version Android minimale documentée pour DeX/DisplayPort
-  alt-mode — non trouvée (pages Samsung Developer/Knox FAQ, HTML brut,
-  2026-08-19) ; 34 reste un choix de principe, pas une exigence établie.`
+Texte complet, motif, historique de révision : `docs/glass-hud-
+decisions.md`, pas relu à chaque session (contrairement à ce fichier-ci).
+Scindé au livrable 24 — motif : treize décisions occupaient l'essentiel de
+la croissance du fichier pour la relecture la moins fréquente.
+
+| # | Intitulé | Statut |
+|---|----------|--------|
+| D001 | Dépôt public dès le premier commit | En vigueur |
+| D002 | Outillage Android dans `workstation-config`, jamais ici | En vigueur |
+| D003 | Périmètre MVP (heure, notifications, météo, cap, menu) | Révisée (livrable 4) |
+| D004 | Clé d'API météo hors du dépôt | En vigueur |
+| D005 | Cible d'affichage 1920×1080, 16:9 | En vigueur |
+| D006 | Aucun SDK XREAL utilisé | En vigueur |
+| D007 | Projet généré dans `android/`, jamais à la racine | En vigueur |
+| D008 | Fournisseur météo : Open-Meteo | En vigueur, réserve non levée |
+| D009 | `applicationId`/`namespace`/`package` alignés | Révisée (livrable 23) |
+| D010 | `minSdk` : `34` | En vigueur, réserve non levée |
+| D011 | Centre de l'écran libre (contrainte durable) | En vigueur |
+| D012 | Mécanismes d'affichage (plein écran/veille/mise à jour) | En vigueur |
+| D013 | Squelette Navigation3/ViewModel/`DataRepository` retiré | En vigueur |
 
 ## 2. Décisions candidates — non arrêtées
+
+Restent ici, pas dans `docs/glass-hud-decisions.md` (livrable 24, argumenté
+`docs/glass-hud-evidence.md`) : ni date, ni numéro, ni motif définitif —
+plus proches par nature d'un point ouvert (§3) que d'une décision arrêtée.
 
 - Mécanisme de persistance des préférences d'affichage (`SharedPreferences`,
   `DataStore`, autre).
@@ -126,8 +117,9 @@ dans `docs/glass-hud-evidence.md`, pas dans la liste active.)
   (`docs/glass-hud-evidence.md`, livrable 2b §4), n'existe pas encore —
   surface de fuite potentielle sur un dépôt public, non tranché.
 - **(1/2 résolue livrable 4)** DeX affiche la bulle native (O7) ; D003
-  révisée répond à « que doit apporter le HUD » (§1). Reste ouvert : la
-  bulle s'affichera-t-elle par-dessus le HUD sans que l'app la contrôle ?
+  révisée (`docs/glass-hud-decisions.md`) répond à « que doit apporter le
+  HUD ». Reste ouvert : la bulle s'affichera-t-elle par-dessus le HUD sans
+  que l'app la contrôle ?
 - Lancement de l'app dans la session DeX au branchement : manuel ou
   automatique ? Aucune observation ne le renseigne (livrable 3b).
 - Portée de l'indépendance DeX/téléphone (O4) pour un service en
@@ -148,9 +140,6 @@ dans `docs/glass-hud-evidence.md`, pas dans la liste active.)
   chemin de rapport exige qu'il n'existe pas — garde côté rédacteur, pas une
   garantie. Ce qui le lèverait, non tranché : dépôt de rapports versionné,
   ou refus d'écrasement par construction.
-- `namespace`/`applicationId` (D009) divergent du `package` Kotlin réel
-  (`com/example/glasshud/`) — build réussie ainsi (vérifié), incohérence
-  assumée : renommer le code source est une implémentation, hors périmètre.
 - **Rapatrié depuis `docs/glass-hud-evidence.md` (livrable 19 §2, refoulé
   faute de place, ramené ici au livrable 20)** :
   `@VERIF : différences d'API 24→34 pertinentes pour le périmètre MVP —
@@ -170,7 +159,12 @@ dans `docs/glass-hud-evidence.md`, pas dans la liste active.)
   ET `minSdk`), aucune isolée. Ce qui trancherait : une build de contrôle
   changeant une seule variable — non lancée ici, `android/` hors
   périmètre de ce livrable. Détail : `docs/glass-hud-evidence.md`,
-  livrable 19 §4.
+  livrable 19 §4. Mesure supplémentaire non résolutive (livrable 23) :
+  30,0 → 28,4 Mio après retrait de D013 — sens inverse, ne tranche pas.
+- Verrouillage d'orientation (`android:screenOrientation="landscape"`,
+  livrable 23) : `@VERIF : effet réel en session DeX/lunettes — API 36
+  ignore cette valeur sur grand écran (sw ≥ 600dp), non vérifiable sans
+  appareil.` Détail : `docs/glass-hud-evidence.md`, livrable 23 §2d.
 
 ## 4. Frontière : validable localement / exige l'appareil / exige les lunettes portées
 
@@ -216,5 +210,6 @@ livrable 4 §0.
 Journal complet, un paragraphe par livrable, daté : `docs/glass-hud-
 evidence.md` (rapatrié depuis ce fichier au livrable 3c — c'est de
 l'historique, pas une synthèse à relire chaque tour). Dernière entrée :
-livrable 20, plafond relevé à 250 (règle 15, `CLAUDE.md`), point sur les
-API 24→34 rapatrié, point ouvert sur la taille de l'APK ajouté.
+livrable 24, décisions D001-D013 scindées vers `docs/glass-hud-
+decisions.md` (table de renvoi ici), invariant de comptage `§0b` corrigé
+après vérification qu'il ne tenait pas.

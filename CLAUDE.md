@@ -141,10 +141,19 @@ comptage, et ce comptage cesse de mesurer ce qu'il prétend mesurer.
 
 ## 15. Plafond de lignes sur les documents relus à chaque tour
 
-`CLAUDE.md` ≤ 150, `docs/glass-hud-facts.md` ≤ 250 (**ÉTAIT** 200,
-**[RÉVISÉE le 2026-08-19]**) : au-delà, rapatrier vers le fichier de
-preuves AVANT d'ajouter. Chaque livrable rapporte le total des deux.
+`CLAUDE.md` ≤ 165 (**ÉTAIT** 150, **[RÉVISÉE le 2026-08-20]**),
+`docs/glass-hud-facts.md` ≤ 250 (**ÉTAIT** 200, **[RÉVISÉE le
+2026-08-19]**) : au-delà, rapatrier AVANT d'ajouter — vers `docs/glass-
+hud-evidence.md` (preuves) ou `docs/glass-hud-decisions.md` (une décision
+arrêtée). Ni l'un ni l'autre n'est plafonné : consultés au besoin, pas
+relus à chaque tour. Chaque livrable rapporte le total des documents
+plafonnés.
 
 **Motif** : coût invisible ajout par ajout (trois dérives rattrapées après
-coup). **Révision** : 200 datait de trois décisions, dix aujourd'hui —
-relever encore exige des faits nouveaux, pas une compression à l'os.
+coup). **Révision facts.md** : 200 datait de trois décisions, dix
+aujourd'hui. **Révision CLAUDE.md** : le nombre de règles n'a PAS grossi
+depuis la pose du plafond (15 alors, 15 aujourd'hui, vérifié — pas douze
+comme d'abord avancé, `docs/glass-hud-evidence.md` livrable 24) ; ce qui
+grossit est le texte `ÉTAIT`/`[RÉVISÉE]` accumulé dans des règles
+existantes — trois livrables consécutifs saturés sans marge, pas une
+hypothèse.

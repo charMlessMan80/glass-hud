@@ -1169,7 +1169,8 @@ Ce qui l'établit exactement :
    fenêtre 2D sur un écran externe.
 
 Les deux ensemble : `glass-hud` n'a besoin d'aucun SDK XREAL — décision
-D006 (`docs/glass-hud-facts.md` §1).
+D006 (`docs/glass-hud-decisions.md`, renvoi retenu depuis livrable 24 —
+**était** `docs/glass-hud-facts.md` §1 avant la scission).
 
 **Ce qui rendrait P3 fausse** : si une manipulation future montrait qu'une
 fonctionnalité du périmètre MVP (D003) ne peut être obtenue qu'en passant
@@ -1518,7 +1519,8 @@ probe1/
 Racine du projet porte son propre `.gitignore`/`build.gradle.kts`/
 `settings.gradle.kts` — confirme le risque de conflit nommé ci-dessus.
 
-**Décision (D007, `docs/glass-hud-facts.md`)** : `android/`. Argument
+**Décision (D007, `docs/glass-hud-decisions.md` depuis livrable 24 —
+**était** `docs/glass-hud-facts.md` avant la scission)** : `android/`. Argument
 complet : refus mesuré sur non-vide (ci-dessus) exclut la racine ;
 `android/` neutre par rapport à l'identité de l'app (pas encore choisie,
 § candidate `applicationId`) — un nom calé sur l'app se rendrait
@@ -2366,3 +2368,214 @@ build de contrôle isolant une seule variable pour la question ouverte de
 taille d'APK du livrable 19 (toujours hors périmètre) ; toute build
 `release`/signée (seule `assembleDebug` a été demandée et jouée).
 
+# Livrable 24 — scinder les décisions, ajuster les plafonds (2026-08-20)
+
+## 0. État de départ et empreinte
+
+Lignes avant : `CLAUDE.md`=150, `docs/glass-hud-facts.md`=250,
+`docs/glass-hud-evidence.md`=2367. Somme de contrôle de départ de
+`facts.md` (`sha256sum`) :
+`9fd61ad4ff6380fb45782361bc2b192f8a85cdf9956593154e5389d21d663087`.
+
+Marqueur d'attente avant : `CLAUDE.md`=0, `facts.md`=10, `evidence.md`=13.
+
+`git status --porcelain -uall` : `glass-hud` porte les 17 fichiers non
+commités du livrable 23 (inchangés, pas touchés ici sauf `docs/glass-hud-
+facts.md`/`evidence.md`) ; `workstation-config` vide, `d96725f`
+(information seulement, hors périmètre d'écriture).
+
+Retour arrière : `git` (aucun `stash`/`checkout`/`restore`/`reset`/`clean`
+utilisé, interdits de ce livrable), établi mais pas joué.
+
+Texte intégral des treize décisions relevé AVANT tout déplacement
+(`sed -n '51,123p' docs/glass-hud-facts.md`, 73 lignes) — référence de
+comparaison pour le contrôle §4b.
+
+## 1. Table de renvoi — forme retenue
+
+Patron suivi : la table `# | Statut | Établi par | Révisée` de §5
+(prémisses P1-P7), adaptée en `# | Intitulé | Statut` — les décisions
+n'ont pas de « Établi par » distinct (chacune porte son propre motif dans
+`docs/glass-hud-decisions.md`) ni de colonne « Révisée » séparée (le
+statut la porte : « Révisée (livrable N) »).
+
+## 2. Décisions candidates — sort argumenté
+
+Restent dans `facts.md` §2, ne partent pas avec les décisions arrêtées.
+Argument : `docs/glass-hud-decisions.md` porte, par construction (son
+en-tête), des décisions datées, numérotées, motivées — une candidate n'a
+aucun des trois. Elle est, par nature, plus proche d'un point ouvert (§3,
+même fichier, même fréquence de relecture) que d'une décision arrêtée : on
+la consulte pour savoir si elle doit être tranchée, pas pour retrouver le
+motif d'un choix déjà fait. La faire vivre dans un fichier « consulté au
+besoin, pas relu à chaque session » la sortirait de la relecture qui sert
+justement à la faire avancer.
+
+## 3. Contrôle 1 — aucune décision perdue ni dupliquée
+
+```
+$ for n in D001 ... D013; do grep -c "^- \*\*$n\*\*" docs/glass-hud-decisions.md; done
+D001..D013 : 1 occurrence chacune
+$ grep -n '^\- \*\*D0[0-9][0-9]\*\*' docs/glass-hud-facts.md
+(vide, rc=1)
+```
+
+Les treize sont présentes une fois chacune dans le nouveau fichier ;
+aucune définition complète (forme `- **D0XX**`) n'est restée dans
+`facts.md` — seules des lignes de table (`| D0XX |`) y figurent, forme
+distincte, attendue. **Capacité à échouer** : si une décision avait été
+oubliée au déplacement, son compte serait 0 au lieu de 1 ; si une était
+restée en double, la recherche dans `facts.md` aurait renvoyé une ligne.
+Ni l'un ni l'autre ne s'est produit.
+
+## 4. Contrôle 2 — aucune décision altérée
+
+Méthode : `sha256sum` sur le bloc extrait de `facts.md` avant tout
+déplacement (73 lignes, `D001` à `D013`) comparé au même bloc relu dans
+`docs/glass-hud-decisions.md` après écriture.
+
+```
+avant : 69086a495e000ef188f022b8c19b81bc0980c0b918db66987106d6ff8e9054d4
+après : 69086a495e000ef188f022b8c19b81bc0980c0b918db66987106d6ff8e9054d4
+```
+
+Hachages identiques ; `diff` entre les deux blocs : rc=0, aucune ligne de
+différence. **Pourquoi cette méthode détecterait une altération d'un seul
+caractère** : SHA-256 change de sortie avec une probabilité écrasante pour
+toute modification d'un seul bit d'entrée (propriété d'avalanche d'une
+fonction de hachage cryptographique) — une coïncidence de collision sur un
+texte de cette taille n'est pas une hypothèse sérieuse. **Capacité à
+échouer démontrée** : la même comparaison, rejouée sur une copie du bloc
+altérée d'un seul caractère (« dépôt » → « depot » dans D001), renvoie un
+hachage différent
+(`f354be396da0dbfc9871e51793ffbafc68751921be56c299249ba9f42eb83fd5`) et un
+`diff` non vide (rc=1) — la méthode sait échouer, pas seulement réussir.
+Copie de test supprimée aussitôt.
+
+## 5. Contrôle 3 — aucun renvoi cassé
+
+```
+$ grep -rn "D00[1-9]|D01[0-3]" --include="*.md" . | grep -v '^\./android/'
+```
+
+87 lignes (`docs/glass-hud-decisions.md`, `docs/glass-hud-facts.md`,
+`docs/glass-hud-evidence.md`, `docs/procedures/03-mesures-materiel.md`).
+Aucune ne pointe vers rien : chaque `D0XX` cité soit s'y définit
+(`decisions.md`), soit y figure en ligne de table (`facts.md`), soit y est
+mentionné en passant sans localisation (bare citation, reste valide où
+qu'elle vive). Deux renvois explicites nommaient `docs/glass-hud-facts.md`
+comme emplacement d'une décision et seraient devenus faux : corrigés (§6
+et argument de D007, pointent maintenant vers `docs/glass-hud-
+decisions.md`). Deux autres nomment `docs/glass-hud-facts.md` en narrant
+une action passée (livrables 4 et 19, « après l'amendement de D003… »,
+« marqueur posé : …, D010 ») — laissés tels quels : c'est un journal
+d'événements, exact pour son époque, pas un pointeur à jour à faire
+suivre (`docs/glass-hud-evidence.md`, principe déjà établi ailleurs :
+l'historique se marque, il ne s'efface pas).
+
+## 6. Invariant de comptage — cause et décision
+
+**Cause vérifiée, pas reprise** : l'hypothèse avancée au livrable 4
+(« certains points référencés plusieurs fois ») est confirmée pour
+`facts.md` — décompte manuel des dix occurrences avant ce livrable :
+6 points distincts (Open-Meteo, `minSdk`, orientation, API 24→34, Play
+Store, Nebula) + 1 définitionnelle (§0) + 3 citations supplémentaires du
+même point (Play Store cité 3×, Nebula cité 2×) = 10. Le calcul « points +
+1 » ne peut donc tenir que si chaque point est cité exactement une fois —
+faux ici.
+
+Pour `evidence.md`, la cause va au-delà de la répétition : c'est un
+journal, jamais réédité rétroactivement (principe déjà en vigueur dans ce
+dépôt). Vérifié sur un cas concret : P1/sous-point réglage au bouton est
+clos dans `facts.md` (« SANS OBJET POUR L'ARCHITECTURE », livrable 3c) ;
+sa citation d'origine (livrable 1) porte toujours littéralement
+l'étiquette d'attente dans `evidence.md`, ligne 228 telle qu'observée
+avant ce livrable — jamais retirée, puisque rien n'y est réédité après
+coup. Le compte de `evidence.md` ne peut donc structurellement pas égaler
+les points actuellement ouverts : il ne fait que croître.
+
+**Décision** : invariant CORRIGÉ, pas supprimé (`docs/glass-hud-facts.md`
+§0b). Argument : la seconde moitié de l'énoncé original (« ce que le
+comptage ne peut pas détecter ») restait vraie et utile ; supprimer tout
+aurait aussi perdu cette part. Un invariant faux vaut moins que rien —
+mais un invariant absent laisse un lecteur sans mise en garde du tout, là
+où une phrase honnête (« le compte est un plancher bruyant, pas une
+mesure exacte ») prévient la même illusion sans mentir. Seule l'égalité
+`CLAUDE.md = 0` reste énoncée comme vraie — construite par la règle 14,
+vérifiable par construction, jamais observée en défaut.
+
+**Auto-correction en cours de rédaction** : en écrivant la nouvelle
+formulation du §0b, une occurrence littérale de l'étiquette d'attente a
+été utilisée pour PARLER du cas P1 (règle 14, `CLAUDE.md`), pas pour
+marquer un point réellement en attente — repérée par le recomptage de ce
+même livrable (10 attendu, 9 obtenu), corrigée par paraphrase avant tout
+autre contrôle. Signalée ici plutôt que corrigée en silence.
+
+## 7. Règle 15 de `CLAUDE.md` — valeur retenue et divergence
+
+Prémisse du pilote vérifiée, pas reprise : « douze règles quand 150 a été
+posé, quinze aujourd'hui ». La règle 15 EST la règle qui pose le plafond
+150 — elle ne peut donc pas avoir été créée après que le compte ait
+atteint 15 : sa propre existence, numérotée 15, prouve que `CLAUDE.md`
+portait déjà (au moins) 15 règles au moment précis où 150 a été posé
+(livrable 3c, `docs/glass-hud-evidence.md` ligne ~1281). Recoupé : la
+règle 13 est citée comme déjà existante dans le texte du livrable 2c
+(avant 3c, même jour) ; la règle 14 est née du thème même de 2c. Aucune
+des deux n'a donc été ajoutée APRÈS la pose du plafond. Compte actuel
+(`grep -c "^## [0-9]" CLAUDE.md`) : **15** — identique à l'estimation au
+moment de la pose. **Divergence signalée avant application** : le nombre
+de règles n'a pas grossi ; ce qui a grossi est le texte `ÉTAIT`/
+`[RÉVISÉE]` accumulé DANS des règles existantes (13, puis 15 elle-même) à
+chaque amendement.
+
+Cette correction ne retire pas le problème réel : trois livrables
+consécutifs (20, 21, 23 — la révision de la règle 15 elle-même, son
+« outillage », puis l'ajout D011-D013) ont saturé `CLAUDE.md` à 150/150
+sans marge. Un relèvement reste justifié, sur ce motif corrigé plutôt que
+sur le motif initialement avancé. Valeur retenue : **165** (celle proposée
+par le pilote) — aucune règle candidate à la sortie identifiée : les
+quinze sont chacune une contrainte opérationnelle distincte, aucune ne
+relève de la preuve/mesure que la règle 11 exclut déjà. Appliqué avec
+marqueur `ÉTAIT`/`[RÉVISÉE le 2026-08-20]`, motif corrigé écrit dans la
+règle elle-même.
+
+## Journal complet — nouvelle entrée
+
+- 2026-08-20 — livrable 24 (scission des décisions, ajustement des
+  plafonds) : `docs/glass-hud-decisions.md` créé, D001-D013 déplacées
+  telles quelles (identité vérifiée par SHA-256, capacité à échouer
+  démontrée) ; `docs/glass-hud-facts.md` §1 devient une table de renvoi ;
+  décisions candidates argumentées comme restant en place ; deux renvois
+  évergreens vers l'ancien emplacement corrigés, deux mentions
+  historiques laissées telles quelles ; invariant de comptage `§0b`
+  corrigé après vérification qu'il ne tenait pas (cause : citations
+  multiples pour `facts.md`, journal jamais réédité pour `evidence.md`) ;
+  règle 15 de `CLAUDE.md` relevée à 165, prémisse du pilote (douze règles)
+  vérifiée et rectifiée avant application ; une occurrence non intentionnelle
+  de l'étiquette d'attente auto-corrigée en cours de rédaction.
+
+## Tableau des actions privilégiées
+
+| Commande | Tentative sans privilège : résultat |
+|---|---|
+| Non applicable | Aucune commande de ce livrable n'a requis `sudo` — édition, `grep`, `sha256sum`, `diff` sont dans le domaine utilisateur. |
+
+## Branches exercées / non exercées
+
+**Exercées** : identité du contenu déplacé vérifiée par hachage
+cryptographique, pas par relecture visuelle seule ; capacité à échouer
+démontrée pour les trois contrôles du point 4 (perte, altération, renvoi
+cassé) et pour le contrôle de confidentialité ; cause de l'invariant faux
+établie par calcul concret sur les occurrences réelles, pas reprise sur
+la foi du diagnostic du livrable 4 ; prémisse du pilote sur le nombre de
+règles vérifiée avant d'appliquer sa proposition, divergence signalée
+avant application, pas après ; une erreur propre (citation littérale de
+l'étiquette hors point réel) détectée par le recomptage plutôt que
+supposée absente, et corrigée avant la suite du livrable.
+
+**Non exercées** : toute modification d'`android/` ou build (interdit
+explicite) ; suppression de l'invariant (l'alternative argumentée mais
+écartée, §6) ; renumérotation ou fusion des décisions candidates en
+D014+ (délibérément pas fait, §2) ; correction des deux mentions
+historiques identifiées comme non cassées (§5, choix délibéré de les
+laisser).
