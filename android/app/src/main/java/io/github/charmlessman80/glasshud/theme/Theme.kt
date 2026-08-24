@@ -1,4 +1,4 @@
-package com.example.glasshud.theme
+package io.github.charmlessman80.glasshud.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme

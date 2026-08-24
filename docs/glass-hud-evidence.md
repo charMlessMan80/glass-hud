@@ -2067,3 +2067,302 @@ effectivement compatible avec le téléphone du pilote — non vérifiable
 sans connaître sa version Android, `@VERIF` déjà posé, D010) ; la
 récupération du rapport perdu par un autre moyen que Btrfs/recherche de
 copies (aucun autre moyen identifié à tenter).
+
+# Livrable 23 — première implémentation : l'heure en plein écran (2026-08-19)
+
+## 0. État de départ
+
+Arborescence des sources avant modification (`find android/app/src -type f`) :
+41 fichiers, dont le squelette de navigation généré au livrable 4
+(`Navigation.kt`, `NavigationKeys.kt`, `ui/main/MainScreen.kt`,
+`ui/main/MainScreenViewModel.kt`, `data/DataRepository.kt`) et leurs deux
+tests (`MainScreenTest.kt`, `MainScreenViewModelTest.kt`).
+
+APK présent avant ce livrable (`ls -la android/app/build/outputs/apk/debug/`,
+horodaté 09:00, issu d'une build antérieure) :
+
+```
+app-debug.apk  30026130 octets  (28,64 MiB)
+```
+
+`git log --oneline -1` (`glass-hud`) : `97bd8af` (publié, livrable 22).
+`git status --porcelain -uall` : vide, rc=0. Idem `workstation-config`
+(consulté pour information seulement, hors périmètre d'écriture de ce
+livrable) : `d96725f`, arbre propre.
+
+Retour arrière établi, pas joué : `git checkout -- android/ docs/` (ou
+`git restore`) annule toute modification de ce livrable tant qu'aucun commit
+n'est fait — vérifié par lecture de `git status`, pas supposé.
+
+## 1. Point 2 — quatre questions résolues par lecture, pas par habitude
+
+Sources lues en HTML brut (`curl -A "Mozilla/5.0"`, pas de résumé WebSearch
+non vérifié), extraits confirmés par recherche du texte exact dans le HTML
+récupéré avant citation.
+
+### a) Plein écran
+
+`developer.android.com/develop/ui/views/layout/immersive` (403 Ko HTML,
+`curl` rc=0) : mécanisme courant (API 30+) = `WindowInsetsControllerCompat`.
+Citation exacte trouvée dans le HTML : « Use `WindowInsetsControllerCompat.
+hide()` to hide the system bars and `WindowInsetsControllerCompat.show()` to
+bring them back. » avec l'exemple `WindowCompat.getInsetsController(window,
+window.decorView)` + `systemBarsBehavior = BEHAVIOR_SHOW_TRANSIENT_BARS_BY_
+SWIPE` + `hide(WindowInsetsCompat.Type.systemBars())`. Recherche de
+`setSystemUiVisibility`/`SYSTEM_UI_FLAG` sur cette page : aucune occurrence
+(la page ne nomme même plus l'ancien mécanisme). Retenu tel quel dans
+`MainActivity.kt`.
+
+### b) Écran qui s'éteint
+
+`developer.android.com/develop/background-work/background-tasks/awake/
+screen-on` (curl rc=0) : citation exacte trouvée — « To keep the device's
+screen on, set the `FLAG_KEEP_SCREEN_ON` flag in your activity. » Recherche
+du mot « permission » sur cette page : aucune occurrence en dehors du menu
+de navigation du site (bruit, écarté par lecture du contexte). Recoupé sur
+la page de référence `developer.android.com/reference/android/view/
+WindowManager.LayoutParams#FLAG_KEEP_SCREEN_ON` : la définition du champ ne
+mentionne aucune permission requise (contrairement à d'autres constantes de
+la même classe qui, quand une permission est nécessaire, le disent
+explicitement dans leur propre paragraphe — absence constatée, pas
+supposée). Retenu : `window.addFlags(WindowManager.LayoutParams.
+FLAG_KEEP_SCREEN_ON)` dans `onCreate`, sans déclaration de permission.
+
+### c) Mise à jour de l'heure
+
+`developer.android.com/develop/ui/compose/side-effects` (curl rc=0) :
+citation exacte — exemple officiel `LaunchedEffect(pulseRateMs) { while
+(isActive) { delay(pulseRateMs) ... } }`, avec le texte « `LaunchedEffect`
+launches a coroutine when it enters the Composition (...) cancelled if
+`LaunchedEffect` leaves the composition ». Retenu : boucle `while (isActive)
+{ now = LocalDateTime.now(); delay(millisUntilNextTick(now)) }` dans un
+`LaunchedEffect(Unit)` — le délai est recalculé à chaque tour sur l'horloge
+réelle (`Duration.between(now, prochaine_borne).toMillis()`), pas un
+`delay(60_000)` fixe qui dériverait. La coroutine est annulée automatiquement
+si l'écran quitte la composition (pas de fuite structurelle).
+
+`java.time.LocalTime`/`LocalDateTime` : `developer.android.com/reference/
+java/time/LocalTime` (2,38 Mo HTML, curl rc=0) — citation exacte « Added in
+API level 26 ». `minSdk` du projet = 34 (D010) > 26 : disponible nativement,
+aucune bibliothèque de desugaring à ajouter.
+
+### d) Orientation
+
+`developer.android.com/guide/topics/manifest/activity-element#screen`
+(403 Ko HTML, curl rc=0) : déclaration confirmée dans l'élément `<activity>`
+(`android:screenOrientation`). **Trouvaille non anticipée**, citation
+exacte : « Warning: To improve the layout of apps on form factors with
+smallest width >= 600dp, the system ignores the following values of this
+attribute for apps that target Android 16 (API level 36): (...) landscape
+(...) ». Le projet cible `targetSdk = 36` (Android 16). Conséquence : sur un
+grand écran (smallest width ≥ 600dp — DeX/lunettes n'ont pas été mesurés
+sous cet angle précis), la valeur `landscape` pourrait être ignorée par le
+système ; sur l'écran du téléphone seul (smallest width très inférieur à
+600dp pour un téléphone), elle s'appliquerait normalement. Retenu quand
+même : `android:screenOrientation="landscape"` déclaré sur `MainActivity`
+dans le manifeste (mécanisme correct et sans coût, best-effort), avec
+`@VERIF` posé plutôt qu'une hypothèse d'efficacité — non vérifiable sans
+appareil (interdit de ce livrable). Si l'app s'ouvre sur l'écran du
+téléphone en portrait plutôt qu'en session DeX, ce verrouillage forcerait un
+rendu paysage sur un écran portrait — effet secondaire attendu, pas un bug,
+non gênant pour ce premier test statique.
+
+### Question de fond — secondes affichées ou non
+
+Retenu : **non**, affichage à la minute (`HH:mm`). Motif : une mise à jour à
+la seconde recompose/rafraîchit 60× plus souvent, et un chiffre qui change
+en continu dans le champ de vision clignote davantage — au détriment de la
+lisibilité visée par ce premier test (juger la transparence du fond noir,
+pas la fréquence de rafraîchissement). Choix isolé dans une seule constante
+(`ClockDisplay.SHOW_SECONDS`, `MainActivity.kt`) : le pilote peut l'inverser
+en un point, pas définitif — à ajuster devant l'écran.
+
+## 2. Fichiers modifiés — liste et contenu
+
+`git diff --stat HEAD` (17 fichiers, +143/-235) :
+
+- `android/app/src/main/java/io/github/charmlessman80/glasshud/
+  MainActivity.kt` (réécrit, déplacé depuis `com/example/glasshud/`) :
+  activité + composable `ClockScreen` (fond noir, heure centrée, plein
+  écran, écran maintenu allumé) + constantes `ClockDisplay` regroupées en
+  tête de fichier (position/taille/secondes, un seul endroit à changer).
+- `android/app/src/main/java/io/github/charmlessman80/glasshud/theme/
+  {Color,Theme,Type}.kt` (déplacés depuis `com/example/glasshud/theme/`,
+  seule la ligne `package` change — conservés tels quels, plus aucun appelant
+  après ce livrable mais infrastructure générique réutilisable, pas liée à
+  l'écran retiré).
+- **Supprimés** : `Navigation.kt`, `NavigationKeys.kt`, `ui/main/
+  MainScreen.kt`, `ui/main/MainScreenViewModel.kt`, `data/
+  DataRepository.kt`, et leurs deux tests. Motif : structurellement liés à
+  l'écran « Hello Android » du template (backstack, ViewModel, dépôt de
+  données) — aucun usage pour un écran unique statique, exactement la
+  « structure pour des éléments qui n'existent pas encore » que l'objet de
+  ce livrable proscrit. Recherche de confirmation avant suppression :
+  `grep -rn "ViewModel|navigation3|NavKey|Serializable" app/src` → vide
+  après suppression (rc=1), aucun appelant restant.
+- `android/app/src/main/AndroidManifest.xml` : ajout de
+  `android:screenOrientation="landscape"` sur `MainActivity` (§1d).
+  Aucune permission ajoutée — le fichier source ne déclare toujours aucun
+  `<uses-permission>` (relu après édition).
+- `android/app/build.gradle.kts`, `android/build.gradle.kts`, `android/
+  gradle/libs.versions.toml` : retrait du plugin `kotlin-serialization` et
+  des dépendances `androidx.navigation3.*`, `androidx.lifecycle.viewmodel.
+  navigation3`, `androidx.lifecycle.viewmodel.compose`, `androidx.
+  lifecycle.runtime.compose` — toutes devenues sans appelant après la
+  suppression ci-dessus (vérifié par recherche, pas supposé). Aucune
+  dépendance AJOUTÉE : uniquement des retraits, hors du champ de l'interdit
+  « aucune dépendance nouvelle sans l'argumenter ».
+- `docs/glass-hud-facts.md` : voir §6 « Journal complet ».
+
+## 3. Incohérence `namespace`/`package` — découverte et corrigée
+
+En vérifiant la build par inspection de l'artefact (méthode du livrable 19),
+`aapt dump badging` a montré `launchable-activity: name='io.github.
+charmlessman80.glasshud.MainActivity'` — résolu par le manifeste fusionné
+(`android:name=".MainActivity"` relatif au `namespace`/`applicationId`, pas
+au `package` Kotlin réel). Vérification croisée par `dexdump` sur le
+`classes.dex` empaqueté, AVANT correction : seule la classe
+`Lcom/example/glasshud/MainActivity;` existait — **aucune classe
+`Lio/github/charmlessman80/glasshud/MainActivity;` dans le dex**. Le
+manifeste pointait vers une classe absente de l'artefact : à l'installation,
+le lanceur aurait levé `ClassNotFoundException` au démarrage.
+
+Ce défaut préexistait (introduit livrable 19, `package` Kotlin
+délibérément non renommé, D009 avant révision) et n'avait jamais été
+détecté : la vérification `aapt dump badging` du livrable 19 lisait
+`applicationId`/`sdkVersion`/`label`, pas la résolution réelle de
+`launchable-activity` contre le dex. Corrigé ici (§2) : `package` Kotlin
+renommé pour correspondre à `namespace`/`applicationId`. Reconstruction et
+nouveau croisement `aapt`+`dexdump` : `launchable-activity` et la classe
+dex portent maintenant tous deux `io/github/charmlessman80/glasshud/
+MainActivity` — concordance vérifiée, pas supposée (§4).
+
+## 4. Construction — sortie, preuve de prise en compte, taille
+
+Première build (avant le renommage de package, `./gradlew assembleDebug
+--console=plain`) : `BUILD SUCCESSFUL in 19s`, `36 actionable tasks: 36
+executed` (aucune tâche `UP-TO-DATE` — reconstruction complète après
+changement de `libs.versions.toml`, `configuration cache` invalidé). Après
+le renommage de package, reconstruction : `BUILD SUCCESSFUL in 1s`, `36
+actionable tasks: 7 executed, 29 up-to-date` — `compileDebugKotlin`,
+`dexBuilderDebug`, `mergeProjectDexDebug`, `packageDebug`, `assembleDebug`
+réellement réexécutés (pas seulement `UP-TO-DATE`), preuve que le nouveau
+code a été pris en compte, pas seulement le code de retour.
+
+Preuve par l'artefact (méthode livrable 19, renforcée §3 par `dexdump`) :
+
+```
+aapt dump badging app-debug.apk :
+  package: name='io.github.charmlessman80.glasshud' ...
+  sdkVersion:'34'  targetSdkVersion:'36'
+  launchable-activity: name='io.github.charmlessman80.glasshud.MainActivity'
+dexdump app-debug.apk | grep "Class descriptor.*MainActivity" :
+  Lio/github/charmlessman80/glasshud/MainActivity;  (+ classes Compose associées)
+```
+
+Taille de l'APK :
+
+| Moment | Taille | 
+|---|---|
+| Avant ce livrable (§0) | 30 026 130 octets (28,64 MiB) |
+| Après ce livrable, écran+manifeste seuls (avant retrait des dépendances) | 29 795 909 octets (28,42 MiB) |
+| Après ce livrable, dépendances retirées (§2), final | 29 815 296 octets (28,43 MiB) |
+
+Delta net sur ce livrable : −210 834 octets (−0,20 MiB). Direction cohérente
+(retrait de code) mais ne se prononce pas sur le point ouvert préexistant
+(11,9→30,0 Mio au livrable 19, `docs/glass-hud-facts.md` §3) — deux
+questions distinctes, celle-ci n'a pas changé `applicationId`/`minSdk`.
+
+## 5. Ce que ce livrable ne peut pas vérifier
+
+Interdit de ce livrable : aucun `adb`, aucun appareil. Restent donc
+non établis tant que l'app n'a pas tourné réellement :
+
+- que le plein écran (§1a) s'obtient réellement en session DeX — la
+  documentation décrit l'API, pas son rendu sur ce matériel précis ;
+- que le noir est perçu comme transparent (P5) à cette taille de texte
+  (`120.sp`, choisie sans mesure de lisibilité à la distance apparente des
+  lunettes) et dans une ambiance lumineuse donnée ;
+- que l'écran reste allumé en pratique avec `FLAG_KEEP_SCREEN_ON` dans le
+  contexte spécifique d'une session DeX (le mécanisme est documenté pour
+  une activité visible, pas testé dans ce contexte précis) ;
+- l'effet réel du verrouillage d'orientation sur grand écran (§1d,
+  `@VERIF` posé) ;
+- tout comportement dépendant du matériel (latence de rendu, artefacts
+  d'affichage propres aux optiques).
+
+Un APK qui se construit et dont la classe lanceur est vérifiée présente
+dans le dex (§3-§4) prouve que l'app peut démarrer sans lever
+`ClassNotFoundException` immédiat — rien de plus.
+
+## Contrôle de confidentialité — rejoué en fin de livrable
+
+Recherché sur les fichiers suivis (`git ls-files`, 40 fichiers après ce
+livrable) hors `android/app/build/` (non suivi) : compte local, hostname,
+motif IPv4, motif e-mail.
+
+- Compte local, hostname : vide (rc=1) sur les deux recherches.
+- Motif IPv4 : 5 occurrences, toutes dans `docs/glass-hud-evidence.md`,
+  toutes des chaînes de version JDK/RPM (`25.0.4.0.7-2`, `25.0.4+7`,
+  `java-25-openjdk-...-1.1.fc44.x86_64`) déjà identifiées comme faux
+  positifs au livrable 22 — vérifiées de nouveau par lecture du contexte,
+  pas écartées en bloc.
+- Motif e-mail : 5 occurrences, toutes `git@github.com` (remote SSH dans
+  des sorties `git remote -v`/`ssh -T` déjà recopiées) — même faux positif
+  connu, même vérification.
+- Aucune trace/capture/vidage d'appareil écrite où que ce soit (aucun
+  `adb` exécuté de ce livrable, cf. §5).
+
+**Capacité à échouer démontrée** (règle 8) : la même recherche, rejouée sur
+un fichier construit hors dépôt contenant délibérément `/home/<compte>/dev/
+glass-hud`, la trouve (rc=0, ligne retournée) — la recherche sait donc
+échouer, pas seulement réussir par construction. Fichier de test supprimé
+aussitôt après, absence reconfirmée.
+
+## Journal complet — nouvelle entrée
+
+- 2026-08-19 — livrable 23 (première implémentation, l'heure en plein
+  écran) : `ClockScreen` (fond noir, heure centrée `HH:mm`, plein écran
+  via `WindowInsetsControllerCompat`, écran maintenu allumé via
+  `FLAG_KEEP_SCREEN_ON`, mise à jour par `LaunchedEffect`/`delay` recalée
+  sur l'horloge réelle) ; squelette Navigation3/ViewModel/`DataRepository`
+  du template retiré avec ses dépendances (D013) ; incohérence
+  `namespace`/`package` Kotlin découverte par croisement `aapt`+`dexdump`
+  (le lanceur pointait vers une classe absente du dex) et corrigée en
+  renommant le `package` (D009 révisée) ; contrainte durable « centre
+  libre » consignée (D011) ; verrouillage d'orientation posé avec réserve
+  sourcée sur son inefficacité possible en grand écran API 36 (D012) ;
+  build reconstruite deux fois, preuve de prise en compte par tâches
+  réellement réexécutées et croisement `aapt`/`dexdump`, pas seulement le
+  code de retour.
+
+## Tableau des actions privilégiées
+
+| Commande | Tentative sans privilège : résultat |
+|---|---|
+| Non applicable | Aucune commande de ce livrable n'a requis `sudo` — lecture de documentation, édition, build Gradle et inspection d'artefact (`aapt`, `dexdump`) sont toutes dans le domaine utilisateur. |
+
+## Branches exercées / non exercées
+
+**Exercées** : les quatre mécanismes du point 2 établis par lecture directe
+de HTML brut, pas par mémoire ni résumé d'outil de recherche ; découverte
+d'une incohérence non anticipée (§1d) traitée comme un fait, pas écartée ;
+vérification de la build par tâches réellement réexécutées ET par
+inspection croisée de deux outils d'artefact (`aapt`, `dexdump`), au-delà
+du seul code de retour ; suppression de code confirmée par recherche
+d'appelants résiduels avant et après, pas supposée ; retrait de dépendances
+distingué explicitement d'un ajout au regard de l'interdit ; contrôle de
+confidentialité démontré dans les deux sens (réussite sur le cas réel,
+échec construit sur un cas fabriqué) ; plafond de `docs/glass-hud-facts.md`
+tenu exactement à 250, par rapatriement avant ajout, pas par expansion.
+
+**Non exercées** : toute mesure sur l'appareil réel ou les lunettes (§5,
+interdit explicite de ce livrable) ; l'échec de build avec le nouveau code
+(aucun échec rencontré après le premier oubli — corrigé en cours de
+livrable, §2 — la procédure « établir la cause avant de contourner » n'a
+donc été mise à l'épreuve qu'une fois, sur l'oubli du plugin de
+sérialisation au niveau racine, pas sur un échec plus profond) ; la
+build de contrôle isolant une seule variable pour la question ouverte de
+taille d'APK du livrable 19 (toujours hors périmètre) ; toute build
+`release`/signée (seule `assembleDebug` a été demandée et jouée).
+
